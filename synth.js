@@ -155,9 +155,9 @@
       return finish(o, .0002); } };
 
   const BW = ['Sinus', 'Scie', 'Carré', '808', 'Pincée'];
-  GEN.bass = { l: 'Basse', cat: 'Basse', ps: [C('wave', 'Forme', BW, 1), P('note', 'Note', 24, 60, 36, 'note'), P('cutoff', 'Filtre', 80, 6000, 900, 'Hz'), P('reso', 'Résonance', .5, 8, 1.5), P('env', 'Ouverture', 0, 1, .4), P('decay', 'Durée', .1, 3, .6, 's'), P('drive', 'Saturation', 0, 1, .2), P('glide', 'Glissé', 0, 12, 0, 'demi-tons', 1)],
+  GEN.bass = { l: 'Basse', cat: 'Basse', ps: [C('wave', 'Forme', BW, 1), P('note', 'Note', 24, 60, 36, 'note'), P('cutoff', 'Filtre', 80, 6000, 900, 'Hz'), P('reso', 'Résonance', .5, 8, 1.5), P('env', 'Ouverture', 0, 1, .4), P('decay', 'Durée', .1, 3, .6, 's'), P('drive', 'Saturation', 0, 1, .2), P('glide', 'Glissé', -12, 12, 0, 'demi-tons', 1), P('gtime', 'Temps du glissé', .02, .5, .07, 's')],
     r(p, r) { const w = p.wave, o = arr(p.decay * 1.15 + .03), lp = svf(), os = Osc(), sub = Osc();
-      for (let i = 0; i < o.length; i++) { const t = i / SR; let f = mtof(p.note + p.glide * Math.exp(-t / .07)); if (w === 3) f *= 1 + 1.2 * Math.exp(-t / .018);
+      for (let i = 0; i < o.length; i++) { const t = i / SR; let f = mtof(p.note + p.glide * Math.exp(-t / p.gtime)); if (w === 3) f *= 1 + 1.2 * Math.exp(-t / .018);
         let y = w === 0 || w === 3 ? os(f, 0) : os(f, w === 4 ? 1 : w);
         if (w === 1 || w === 2 || w === 4) { y = .75 * y + .5 * sub(f, 0); const fe = w === 4 ? Math.exp(-t / .035) : Math.exp(-t / .18); y = lp(y, Math.min(p.cutoff * (1 + p.env * 10 * fe), 16000), p.reso, LP); }
         const a = Math.min(1, t / .003) * (w === 3 ? Math.exp(-4.6 * t / p.decay) : Math.exp(-2.3 * t / p.decay));
@@ -249,6 +249,56 @@
       for (let i = 0; i < o.length; i++) { const u = i / SR / p.length, rate = Math.pow(1 - u, 1.6); x += rate / SR;
         o[i] = lp(rd(x), 200 + 12000 * rate, .8, LP) * Math.min(1, rate * 4); }
       return finish(o); } };
+
+  // ---------- Sons hip-hop : voix, cuivres, piano électrique, lead sifflé
+  // Voix (formants) : [instant 0..1, F1, F2, F3, voisé, souffle], [hauteur début, fin], durée de base
+  const VOX = [
+    ['Hey', [[0, 530, 1840, 2480, 0, .9], [.16, 530, 1840, 2480, 1, .25], [.6, 480, 1950, 2600, 1, .08], [.9, 320, 2250, 2950, .8, .04], [1, 300, 2250, 2950, 0, 0]], [1.15, .85], .36],
+    ['Yeah', [[0, 280, 2250, 2900, .35, 0], [.14, 300, 2200, 2900, 1, .05], [.4, 530, 1840, 2480, 1, .05], [.85, 700, 1220, 2500, 1, .08], [1, 700, 1150, 2450, 0, 0]], [1.1, .8], .46],
+    ['Uh', [[0, 640, 1190, 2390, 0, .3], [.06, 640, 1190, 2390, 1, .12], [.7, 600, 1150, 2400, .8, .05], [1, 580, 1100, 2400, 0, 0]], [1, .82], .2],
+    ['Ho', [[0, 570, 840, 2410, 0, .9], [.2, 570, 840, 2410, 1, .3], [.7, 450, 800, 2300, 1, .05], [1, 320, 800, 2250, 0, 0]], [1.1, .9], .4],
+    ['Yo', [[0, 280, 2250, 2900, .4, 0], [.2, 320, 1500, 2600, 1, 0], [.45, 570, 840, 2410, 1, .05], [1, 450, 800, 2300, 0, 0]], [1.05, .85], .38],
+    ['Ah', [[0, 730, 1090, 2440, 0, .5], [.08, 730, 1090, 2440, 1, .1], [.85, 700, 1100, 2450, .9, .06], [1, 680, 1100, 2450, 0, 0]], [1, .9], .55],
+    ['Wouh', [[0, 300, 870, 2240, 0, .2], [.12, 300, 870, 2240, 1, .05], [.6, 330, 900, 2300, 1, .05], [1, 360, 950, 2300, 0, 0]], [.8, 1.35], .6],
+    ['Chut', [[0, 2500, 3500, 4500, 0, 0], [.08, 2400, 3300, 4300, 0, 1], [.85, 2300, 3200, 4200, 0, .9], [1, 2300, 3200, 4200, 0, 0]], [1, 1], .55]
+  ];
+  GEN.vox = { l: 'Voix / cri', cat: 'Hip-hop', ps: [C('word', 'Mot', VOX.map(v => v[0]), 0), P('pitch', 'Hauteur', 70, 320, 150, 'Hz'), P('length', 'Longueur', .5, 2.5, 1, '×'), P('rasp', 'Voix cassée', 0, 1, .35), P('crowd', 'Foule', 0, 1, 0)],
+    r(p, r) { const [, seg, [pa, pb], base] = VOX[p.word], L = base * p.length, nv = 1 + Math.round(p.crowd * 4), o = arr(L + .08 * nv + .05);
+      const at = u => { let k = 0; while (k < seg.length - 2 && seg[k + 1][0] < u) k++; const A = seg[k], B = seg[k + 1], x = Math.min(1, Math.max(0, (u - A[0]) / Math.max(1e-4, B[0] - A[0]))); return A.map((v, j) => v + (B[j] - v) * x); };
+      for (let v = 0; v < nv; v++) { const os = Osc(r()), f1 = svf(), f2 = svf(), f3 = svf(), hp = svf(), off = v ? Math.floor((.01 + r() * .07) * SR) : 0, pm = v ? .8 + r() * .45 : 1, fm = v ? .92 + r() * .16 : 1, Lv = L * (v ? .9 + r() * .2 : 1);
+        for (let i = 0; i < o.length - off; i++) { const t = i / SR, u = t / Lv; if (u >= 1) break; const g = at(u);
+          const f0 = p.pitch * pm * (pa + (pb - pa) * u) * (1 + .012 * Math.sin(TAU * 5.5 * t) + .02 * p.rasp * N(r));
+          const src = (os(f0, 1) * g[4] * (1 + p.rasp * .6 * N(r))) + N(r) * g[5] * (.8 + p.rasp * .4);
+          let y = f1(src, g[1] * fm, 6, BP) + .7 * f2(src, g[2] * fm, 9, BP) + .35 * f3(src, g[3] * fm, 10, BP);
+          y += .05 * hp(N(r), 5000, .7, HP) * g[5];
+          o[i + off] += sat(y * 1.4, p.rasp * .7) * Math.min(1, t / .006) * (v ? .55 : 1); } }
+      return finish(o, .001); } };
+  GEN.brass = { l: 'Cuivres', cat: 'Hip-hop', ps: [P('note', 'Note', 36, 84, 60, 'note'), C('chord', 'Accord', CHL, 1), P('length', 'Tenue', .05, 2, .2, 's'), P('bright', 'Éclat', 0, 1, .6), P('fall', 'Chute finale', 0, 12, 0, 'demi-tons', 1), P('detune', 'Section', 0, 30, 12, 'cents')],
+    r(p, r) { const rel = .12 + p.fall * .02, L = p.length + rel, o = arr(L + .03), lp = svf(), notes = CH[p.chord].map(x => x + p.note), vs = [];
+      notes.forEach(m => [-1, 0, 1].forEach(d => vs.push([mtof(m) * Math.pow(2, d * p.detune / 1200), Osc(r()), .004 * r()])));
+      for (let i = 0; i < o.length; i++) { const t = i / SR, rt = Math.max(0, t - p.length), scoop = Math.pow(2, (-.6 * Math.exp(-t / .025) - p.fall * Math.pow(rt / rel, 1.5)) / 12);
+        let y = 0; for (const v of vs) if (t >= v[2]) y += v[1](v[0] * scoop, 1);
+        const e = Math.min(1, t / .015) * (t < p.length ? 1 - .25 * Math.min(1, t / .3) : .75 * Math.max(0, 1 - rt / rel));
+        const fc = 400 + (1200 + 5000 * p.bright) * e * (1 + .8 * Math.exp(-t / .06));
+        o[i] = sat(lp(y / Math.sqrt(vs.length), fc, 1.2, LP) * e, .3 + .4 * p.bright); }
+      return finish(o, .002); } };
+  GEN.epiano = { l: 'Piano électrique', cat: 'Hip-hop', ps: [P('note', 'Note', 36, 96, 60, 'note'), C('chord', 'Accord', CHL, 0), P('bright', 'Mordant', 0, 1, .4), P('decay', 'Durée', .3, 6, 2.5, 's'), P('trem', 'Trémolo', 0, 1, .3), P('wow', 'Cassette usée', 0, 1, 0)],
+    r(p, r) { const L = Math.min(p.decay * 1.3, 7) + .05, o = arr(L), notes = CH[p.chord].map(x => x + p.note), nv = Math.sqrt(notes.length), lp = svf(), wr = r() * 6;
+      notes.forEach((m, j) => { const f = mtof(m), d0 = Math.floor(j * .006 * SR); let pc = 0, pm = 0, pt = 0;
+        for (let i = d0; i < o.length; i++) { const t = (i - d0) / SR, w = 1 + p.wow * (.006 * Math.sin(TAU * .6 * t + wr) + .002 * Math.sin(TAU * 7 * t));
+          pm += f * w / SR; pc += f * w / SR; pt += f * 7.02 * w / SR;
+          const idx = (.6 + 2.6 * p.bright) * Math.exp(-t / (.25 + .2 * p.bright)), e = Math.exp(-4.6 * t / p.decay) * Math.min(1, t / .002);
+          o[i] += (Math.sin(TAU * pc + idx * Math.sin(TAU * pm)) * e + .25 * Math.sin(TAU * pt) * Math.exp(-t / .03) * p.bright) / nv; } });
+      for (let i = 0; i < o.length; i++) { const t = i / SR; let y = o[i] * (1 - p.trem * .45 * (.5 + .5 * Math.sin(TAU * 4.5 * t)));
+        if (p.wow > .02) y = lp(sat(y, p.wow * .5), 5200 - 3800 * p.wow, .7, LP) + p.wow * .012 * N(r); o[i] = y; }
+      return finish(o, .001); } };
+  GEN.lead = { l: 'Lead sifflé', cat: 'Hip-hop', ps: [C('wave', 'Forme', ['Sinus', 'Triangle', 'Carré doux'], 0), P('note', 'Note', 48, 96, 79, 'note'), P('glide', 'Glissé depuis', -12, 12, -5, 'demi-tons', 1), P('gtime', 'Temps du glissé', .02, .6, .12, 's'), P('length', 'Tenue', .1, 3, .8, 's'), P('vib', 'Vibrato', 0, 1, .5)],
+    r(p, r) { const rel = .12, o = arr(p.length + rel + .02), os = Osc(), lp = svf(), w = [0, 3, 2][p.wave];
+      for (let i = 0; i < o.length; i++) { const t = i / SR, vd = p.vib * Math.min(1, Math.max(0, (t - .15) / .3));
+        const f = mtof(p.note + p.glide * Math.exp(-t / p.gtime) + vd * .35 * Math.sin(TAU * 5.6 * t));
+        const e = Math.min(1, t / .03) * (t < p.length ? 1 : Math.max(0, 1 - (t - p.length) / rel));
+        let y = os(f, w); if (w === 2) y = lp(y, f * 3, .7, LP); o[i] = y * e; }
+      return finish(o, .003); } };
 
   const AMB = ['Pluie', 'Vent', 'Vagues', 'Pas', 'Toc toc', 'Sonnette', 'Horloge', 'Oiseaux', 'Téléphone', 'Verre', 'Goutte', 'Clés', 'Bouilloire', 'Clavier', 'Klaxon', 'Applaudissements', 'Craquement vinyle', 'Cœur', 'Pièces', 'Ville'];
   GEN.amb = { l: 'Ambiance', cat: 'Ambiance', ps: [C('kind', 'Son', AMB, 0), P('length', 'Durée', .3, 8, 2.5, 's'), P('tone', 'Clair / sombre', 0, 1, .5), P('density', 'Densité', 0, 1, .5)],
