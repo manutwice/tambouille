@@ -42,6 +42,7 @@ const DB = {
 
 /* ---------- État */
 const S = { kits: [], kit: null, user: new Map(), favs: new Set(), sel: 0, pat: 0, queued: null, playing: false, rec: false, metro: false, vol: .85, tab: 'steps', libTab: 'kits', cat: 'Tous', q: '' };
+const short = s => s ? (s.builtin ? s.name.replace(/^[^·]+ · /, '') : s.name) : '';
 const snd = id => id ? (Catalog.BY[id] || S.user.get(id)) : null;
 const emptyPat = () => Array.from({ length: 16 }, () => new Array(16).fill(0));
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -51,7 +52,7 @@ function fromTemplate(t) {
   const pats = [0, 1, 2, 3].map(i => { const m = emptyPat(), src = (t.pats || [])[i] || {}; for (const k in src) [...src[k]].forEach((c, j) => { if (c === 'x' && j < 16) m[k - 1][j] = 1; }); return m; });
   return { id: t.id, name: t.name, folder: t.folder, bpm: t.bpm, swing: t.swing, pads, pats, updated: Date.now() };
 }
-function savePrefs() { DB.put('meta', { id: 'prefs', vol: S.vol, metro: S.metro, kitId: S.kit && S.kit.id, favs: [...S.favs] }); }
+function savePrefs() { DB.put('meta', { id: 'prefs', vol: S.vol, metro: S.metro, kitId: S.kit && S.kit.id, favs: [...S.favs], seenKits: S.seenKits || Catalog.KITS.map(t => t.id) }); }
 let saveT = 0;
 function saveKit(now) { if (!S.kit) return; S.kit.updated = Date.now(); clearTimeout(saveT); const k = S.kit; saveT = setTimeout(() => DB.put('kits', k), now ? 0 : 300); askPersist(); }
 let persistAsked = false;
@@ -174,7 +175,7 @@ const ORDER = [12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3];
 let padEls = [];
 function renderPads() {
   $('#pads').innerHTML = ORDER.map(i => { const p = S.kit.pads[i], s = snd(p.s);
-    return `<button class="pad ${s ? '' : 'empty'} ${i === S.sel ? 'sel' : ''}" data-i="${i}" style="--c:${color(p.s)}" aria-label="Pad ${i + 1} ${esc(s ? s.name : 'vide')}"><span class="n">${i + 1}</span><span class="l">${esc(s ? s.name : 'Vide')}</span></button>`; }).join('');
+    return `<button class="pad ${s ? '' : 'empty'} ${i === S.sel ? 'sel' : ''}" data-i="${i}" style="--c:${color(p.s)}" aria-label="Pad ${i + 1} ${esc(s ? s.name : 'vide')}"><span class="n">${i + 1}</span><span class="l">${esc(s ? short(s) : 'Vide')}</span></button>`; }).join('');
   padEls = []; $$('#pads .pad').forEach(e => padEls[+e.dataset.i] = e);
 }
 function select(i) {
@@ -221,12 +222,18 @@ function renderPadTab() {
   const i = S.sel, p = S.kit.pads[i], s = snd(p.s);
   $('#tab-pad').innerHTML = `
     <div class="padhead" style="--c:${color(p.s)}"><button class="sw" id="pPlay" aria-label="Écouter">${ICO.play}</button><div><b>${esc(s ? s.name : 'Pad vide')}</b><small>Pad ${i + 1}${s ? ' · ' + esc(s.cat) + (s.raw ? ' · enregistrement' : '') : ''}</small></div></div>
-    <div class="btns"><button class="btn ink" id="pChange">Changer de son</button><button class="btn" id="pEdit">${s && !s.raw ? 'Modifier dans le studio' : 'Créer un son'}</button></div>
+    <div class="btns browse"><button class="btn" id="pPrev" aria-label="Son précédent">◀</button><button class="btn ink" id="pChange">Changer de son</button><button class="btn" id="pNext" aria-label="Son suivant">▶</button></div>
+    <p class="hint" style="margin:0 0 10px">◀ ▶ essaient les sons voisins${s ? ' (' + esc(s.cat) + ')' : ''} directement sur le pad. Astuce : un appui long sur un pad ouvre la liste des sons.</p>
+    <div class="btns"><button class="btn" id="pEdit">${s && !s.raw ? 'Modifier dans le studio' : 'Créer un son'}</button><button class="btn" id="pFile">Charger un fichier</button></div>
     <label class="f">Volume <output id="pVolO">${Math.round((p.vol ?? .8) * 100)} %</output><input type="range" id="pVol" min="0" max="1" step="0.01" value="${p.vol ?? .8}"></label>
     <label class="f">Hauteur <output id="pPitO">${p.pitch > 0 ? '+' : ''}${p.pitch || 0} demi-tons</output><input type="range" id="pPit" min="-12" max="12" step="1" value="${p.pitch || 0}"></label>
-    <div class="btns"><button class="mini" id="pCopy">Copier ce pad vers…</button><button class="mini dg" id="pClear">Vider le pad</button></div>`;
+    <div class="btns"><button class="mini" id="pCopy">Copier ce pad vers…</button><button class="mini" id="pSend">Envoyer vers un autre kit…</button><button class="mini dg" id="pClear">Vider le pad</button></div>`;
   $('#pPlay').onclick = () => { audio(); hitPad(i); };
-  $('#pChange').onclick = () => { S.libTab = 'sounds'; if (s && S.cat !== 'Tous') S.cat = s.cat; openSheet('lib'); renderLib(); };
+  $('#pChange').onclick = () => openPicker(i);
+  $('#pPrev').onclick = () => stepSound(i, -1);
+  $('#pNext').onclick = () => stepSound(i, 1);
+  $('#pFile').onclick = () => { studioPlace = true; $('#fileAudio').click(); };
+  $('#pSend').onclick = () => sendPad(i);
   $('#pEdit').onclick = () => openStudio(s && !s.raw ? s : null, true);
   $('#pVol').oninput = e => { p.vol = +e.target.value; $('#pVolO').textContent = Math.round(p.vol * 100) + ' %'; saveKit(); };
   $('#pVol').onchange = () => hitPad(i);
@@ -237,6 +244,46 @@ function renderPadTab() {
     if (!(n >= 1 && n <= 16) || n - 1 === i) return; S.kit.pads[n - 1] = Object.assign({}, p); saveKit(); renderPads(); renderSteps(); toast('Copié sur le pad ' + n);
   };
   $('#pClear').onclick = () => { const old = Object.assign({}, p); S.kit.pads[i] = { s: null, vol: .8, pitch: 0 }; saveKit(); renderAll(); toast('Pad vidé', () => { S.kit.pads[i] = old; saveKit(); renderAll(); }); };
+}
+// Ouvre la liste des sons pour charger un son sur le pad i
+function openPicker(i) {
+  select(i); const s = snd(S.kit.pads[i].s);
+  S.libTab = 'sounds'; S.q = s && s.builtin && s.name.includes(' · ') ? s.name.split(' · ')[0] : ''; S.cat = s ? (s.builtin ? s.cat : 'Mes sons') : 'Tous'; openSheet('lib'); renderLib();
+}
+// Essaie le son voisin (même catégorie) directement sur le pad
+function stepSound(i, d) {
+  const p = S.kit.pads[i], s = snd(p.s);
+  const list = s ? (s.builtin ? Catalog.SOUNDS.filter(x => x.cat === s.cat) : [...S.user.values()]) : Catalog.SOUNDS;
+  if (!list.length) return;
+  const j = list.findIndex(x => x.id === p.s), n = list[((j < 0 ? (d > 0 ? -1 : 0) : j) + d + list.length) % list.length];
+  p.s = n.id; p.pitch = 0; saveKit(); renderPads(); renderSteps(); renderPadTab(); audio(); hitPad(i);
+}
+// Choisir un kit puis un pad de ce kit
+async function pickKitPad(title, exceptCur) {
+  const ks = S.kits.filter(k => !exceptCur || k !== S.kit).sort((a, b) => (a.folder || '').localeCompare(b.folder || '', 'fr') || a.name.localeCompare(b.name, 'fr'));
+  if (!ks.length) { toast("Il n'y a pas d'autre kit"); return null; }
+  const c = await choose(title, ks.map(k => (k.folder ? k.folder + ' · ' : '') + k.name)); if (c == null) return null;
+  const k = ks[c], free = k.pads.findIndex(p => !p.s);
+  const labels = ORDER.map(j => { const sj = snd(k.pads[j].s); return (j + 1) + ' · ' + (sj ? short(sj) : 'vide'); });
+  const pc = await choose(`Sur quel pad de « ${k.name} » ?` + (free >= 0 ? ` (le pad ${free + 1} est libre)` : ''), labels, { grid: true, mark: ORDER.indexOf(free) });
+  if (pc == null) return null;
+  return { k, j: ORDER[pc] };
+}
+async function sendPad(i) {
+  const p = S.kit.pads[i]; if (!p.s) return toast('Ce pad est vide');
+  const name = snd(p.s).name, t = await pickKitPad(`Envoyer « ${name} » vers quel kit ?`, true); if (!t) return;
+  const m = await choose(`« ${name} » → ${t.k.name}, pad ${t.j + 1}`, ['Copier (le garder ici aussi)', 'Déplacer (le retirer d\'ici)']); if (m == null) return;
+  const old = Object.assign({}, t.k.pads[t.j]);
+  t.k.pads[t.j] = Object.assign({}, p); t.k.updated = Date.now(); await DB.put('kits', t.k);
+  if (m === 1) { S.kit.pads[i] = { s: null, vol: .8, pitch: 0 }; saveKit(); renderAll(); }
+  toast(`${m === 1 ? 'Déplacé' : 'Copié'} vers ${t.k.name}, pad ${t.j + 1}`, async () => { t.k.pads[t.j] = old; await DB.put('kits', t.k); if (m === 1) { S.kit.pads[i] = p; saveKit(); renderAll(); } });
+}
+async function soundToKit(id) {
+  const t = await pickKitPad(`Ajouter « ${snd(id).name} » à quel kit ?`, false); if (!t) return;
+  const old = Object.assign({}, t.k.pads[t.j]);
+  t.k.pads[t.j] = { s: id, vol: .8, pitch: 0 };
+  if (t.k === S.kit) { saveKit(); renderAll(); } else { t.k.updated = Date.now(); await DB.put('kits', t.k); }
+  toast(`Ajouté à ${t.k.name}, pad ${t.j + 1}`, async () => { t.k.pads[t.j] = old; if (t.k === S.kit) { saveKit(); renderAll(); } else await DB.put('kits', t.k); });
 }
 function setTab(t) {
   if (t === 'lib') { openSheet('lib'); renderLib(); return; }
@@ -313,7 +360,7 @@ function renderSounds() {
   const chips = ['Tous', 'Favoris', 'Mes sons', ...CATS];
   let h = `<input type="search" id="sQ" placeholder="Chercher un son…" value="${esc(S.q)}" aria-label="Chercher un son">
     <div class="chips">${chips.map(c => `<button class="chip ${S.cat === c ? 'on' : ''}" data-cat="${esc(c)}" style="--c:${CC[c] || 'transparent'}">${CC[c] ? '<i></i>' : ''}${esc(c)}</button>`).join('')}</div>
-    <div class="btns"><button class="btn pri" id="sNew">Créer un son</button><button class="btn" id="sImp">Importer un fichier</button></div><div id="sList"></div>`;
+    <div class="btns"><button class="btn pri" id="sNew">Créer un son</button><button class="btn" id="sImp">Importer un fichier</button></div><p class="hint" style="margin:0 0 8px">Touchez un son pour l'écouter, puis « Pad ${S.sel + 1} » pour le charger sur le pad sélectionné.</p><div id="sList"></div>`;
   $('#libBody').innerHTML = h;
   $('#sQ').oninput = e => { S.q = e.target.value; renderSoundRows(); };
   $('#sNew').onclick = () => openStudio(null, false);
@@ -324,7 +371,7 @@ function renderSoundRows() {
   const list = soundList();
   $('#sList').innerHTML = list.length ? list.map(s => `<div class="row" data-id="${esc(s.id)}" style="--c:${CC[s.cat] || CC.Perso}">
       <button class="pl" data-a="pv" aria-label="Écouter">${ICO.play}</button>
-      <div class="tx"><b>${esc(s.name)}</b><small>${esc(s.cat)}${s.builtin ? '' : ' · à moi'}</small></div>
+      <div class="tx" data-a="pv"><b>${esc(s.name)}</b><small>${esc(s.cat)}${s.builtin ? '' : ' · à moi'}</small></div>
       <button class="star ${S.favs.has(s.id) ? 'on' : ''}" data-a="fav" aria-label="Favori">★</button>
       <div class="acts"><button class="mini ink" data-a="put">Pad ${S.sel + 1}</button><button class="mini" data-a="more">…</button></div></div>`).join('')
     : `<p class="empty-msg">Aucun son ici pour l'instant.${S.cat === 'Mes sons' ? ' Créez-en un dans le studio ou importez un fichier.' : ''}</p>`;
@@ -335,10 +382,11 @@ async function soundAction(id, a) {
   else if (a === 'fav') { S.favs.has(id) ? S.favs.delete(id) : S.favs.add(id); savePrefs(); renderSoundRows(); }
   else if (a === 'put') assign(id);
   else if (a === 'more') {
-    const opts = s.builtin ? ['Modifier une copie dans le studio'] : (s.raw ? ['Renommer', 'Changer de catégorie', 'Supprimer'] : ['Modifier dans le studio', 'Renommer', 'Changer de catégorie', 'Supprimer']);
+    const opts = ['Ajouter à un kit…', ...(s.builtin ? ['Modifier une copie dans le studio'] : (s.raw ? ['Renommer', 'Changer de catégorie', 'Supprimer'] : ['Modifier dans le studio', 'Renommer', 'Changer de catégorie', 'Supprimer']))];
     const c = await choose(s.name, opts); if (c == null) return;
     const o = opts[c];
-    if (o.startsWith('Modifier')) openStudio(s, false);
+    if (o === 'Ajouter à un kit…') soundToKit(id);
+    else if (o.startsWith('Modifier')) openStudio(s, false);
     else if (o === 'Renommer') { const n = await ask('Nouveau nom', { input: s.name }); if (n) { s.name = n; await DB.put('sounds', s); renderSoundRows(); renderPads(); renderSteps(); } }
     else if (o === 'Changer de catégorie') { const k = await choose('Catégorie', CATS); if (k != null) { s.cat = CATS[k]; await DB.put('sounds', s); renderSoundRows(); renderPads(); renderSteps(); } }
     else if (o === 'Supprimer') {
@@ -358,7 +406,7 @@ function assign(id) {
 /* ---------- Studio */
 const ST = { gen: 'kick', p: {}, seed: 7, name: '', cat: 'Batterie', editId: null, place: false };
 let studioPlace = false, studioT = 0;
-const GEN_ORDER = ['kick', 'snare', 'clap', 'hat', 'tom', 'perc', 'bass', 'piano', 'guitar', 'synth', 'scratch', 'horn', 'siren', 'laser', 'riser', 'impact', 'rewind', 'vinylstop', 'amb'];
+const GEN_ORDER = ['kick', 'snare', 'clap', 'hat', 'tom', 'perc', 'bass', 'piano', 'guitar', 'synth', 'vox', 'brass', 'epiano', 'lead', 'scratch', 'horn', 'siren', 'laser', 'riser', 'impact', 'rewind', 'vinylstop', 'amb'];
 function openStudio(s, fromPad) {
   if (s && !s.raw) { ST.gen = s.gen; ST.p = Object.assign(Synth.defaults(s.gen), s.p); ST.seed = s.seed || 7; ST.cat = s.cat; ST.editId = s.builtin ? null : s.id; ST.name = s.builtin ? s.name + ' perso' : s.name; }
   else { ST.gen = 'kick'; ST.p = Synth.defaults('kick'); ST.seed = 7; ST.cat = 'Batterie'; ST.editId = null; ST.name = 'Mon son'; }
@@ -488,7 +536,7 @@ function renderSettings() {
   $('#impAll').onclick = () => $('#fileJson').click();
   if ($('#inst')) $('#inst').onclick = async () => { installEvt.prompt(); await installEvt.userChoice.catch(() => { }); installEvt = null; renderSettings(); };
   $('#restore').onclick = async () => {
-    if (!await ask("Remettre les 8 kits d'origine ? Ceux que vous avez modifiés reviendront à leur état de départ. Vos kits à vous et vos sons ne bougent pas.", { ok: 'Remettre' })) return;
+    if (!await ask(`Remettre les ${Catalog.KITS.length} kits d'origine ? Ceux que vous avez modifiés reviendront à leur état de départ. Vos kits à vous et vos sons ne bougent pas.`, { ok: 'Remettre' })) return;
     for (const t of Catalog.KITS) { const k = fromTemplate(t), i = S.kits.findIndex(x => x.id === t.id); if (i >= 0) S.kits[i] = k; else S.kits.push(k); await DB.put('kits', k); }
     loadKit(S.kits.find(k => k.id === (S.kit && S.kit.id)) || S.kits[0]); toast("Kits d'origine remis");
   };
@@ -557,13 +605,14 @@ function ask(msg, o) {
     inp.onkeydown = e => { if (e.key === 'Enter') ok.onclick(); if (e.key === 'Escape') done(null); };
   });
 }
-function choose(title, opts) {
+function choose(title, opts, o) {
+  o = o || {};
   return new Promise(res => {
     const d = $('#dlg'), ok = $('#dlgOk'), no = $('#dlgNo'), box = d.querySelector('.box');
     box.querySelectorAll('.choice').forEach(e => e.remove());
     $('#dlgMsg').textContent = title; $('#dlgIn').hidden = true; ok.hidden = true; no.textContent = 'Fermer';
-    const wrap = document.createElement('div'); wrap.className = 'choice btns'; wrap.style.flexDirection = 'column';
-    opts.forEach((t, i) => { const b = document.createElement('button'); b.className = 'btn' + (t === 'Supprimer' ? ' dg' : ''); b.textContent = t; b.onclick = () => done(i); wrap.append(b); });
+    const wrap = document.createElement('div'); wrap.className = 'choice btns' + (o.grid ? ' grid' : ''); if (!o.grid) wrap.style.flexDirection = 'column';
+    opts.forEach((t, i) => { const b = document.createElement('button'); b.className = 'btn' + (t === 'Supprimer' ? ' dg' : '') + (i === o.mark ? ' ink' : ''); b.textContent = t; b.onclick = () => done(i); wrap.append(b); });
     box.insertBefore(wrap, box.querySelector('.btns'));
     d.hidden = false;
     const done = v => { d.hidden = true; wrap.remove(); ok.hidden = false; no.onclick = null; res(v); };
@@ -580,6 +629,19 @@ function toast(msg, undo) {
 $('#pads').addEventListener('pointerdown', e => {
   const el = e.target.closest('.pad'); if (!el) return; e.preventDefault(); audio();
   const i = +el.dataset.i; hitPad(i); recordHit(i); select(i);
+  clearTimeout(lpT); lpT = setTimeout(() => { if (!S.rec) openPicker(i); }, 650);
+});
+let lpT = 0;
+for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('#pads').addEventListener(ev, () => clearTimeout(lpT));
+// glisser un fichier audio sur un pad pour l'y charger
+const padDrop = el => $$('#pads .pad').forEach(x => x.classList.toggle('drop', x === el));
+$('#pads').addEventListener('dragover', e => { const el = e.target.closest('.pad'); if (el) { e.preventDefault(); padDrop(el); } });
+$('#pads').addEventListener('dragleave', e => { if (!e.relatedTarget || !$('#pads').contains(e.relatedTarget)) padDrop(null); });
+$('#pads').addEventListener('drop', async e => {
+  const el = e.target.closest('.pad'); padDrop(null); if (!el) return; e.preventDefault();
+  const f = e.dataTransfer.files[0]; if (!f) return; select(+el.dataset.i); studioPlace = true;
+  try { const ab = await f.arrayBuffer(), b = await new Promise((res, rej) => audio().decodeAudioData(ab, res, rej)); await addRaw(b, f.name.replace(/\.[^.]+$/, '')); }
+  catch (err) { toast('Ce fichier audio ne peut pas être lu'); }
 });
 $('#pads').addEventListener('contextmenu', e => e.preventDefault());
 $('#pads').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const el = e.target.closest('.pad'); if (el) { e.preventDefault(); e.stopPropagation(); audio(); hitPad(+el.dataset.i); select(+el.dataset.i); } } });
@@ -648,8 +710,13 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && S.p
   const prefs = meta.find(m => m.id === 'prefs') || {};
   S.vol = prefs.vol ?? .85; S.metro = !!prefs.metro; S.favs = new Set(prefs.favs || []);
   if (!kits.length) for (const t of Catalog.KITS) { const k = fromTemplate(t); kits.push(k); DB.put('kits', k); }
-  S.kits = kits;
-  loadKit(kits.find(k => k.id === prefs.kitId) || kits.find(k => k.id === 'k-boombap') || kits[0]);
+  else {
+    // nouveaux kits d'origine arrivés avec une mise à jour (sans remettre ceux qu'on a supprimés)
+    const seen = new Set(prefs.seenKits || ['k-acoustique', 'k-boombap', 'k-trap', 'k-basse', 'k-piano', 'k-guitare', 'k-dj', 'k-ambiance']);
+    for (const t of Catalog.KITS) if (!seen.has(t.id) && !kits.some(k => k.id === t.id)) { const k = fromTemplate(t); kits.push(k); DB.put('kits', k); }
+  }
+  S.kits = kits; S.seenKits = Catalog.KITS.map(t => t.id);
+  loadKit(kits.find(k => k.id === prefs.kitId) || kits.find(k => k.id === 'k-boombap') || kits[0]); savePrefs();
   try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
 })();
 }
