@@ -139,10 +139,10 @@
         let y = Math.sin(TAU * ph) * Math.exp(-4.6 * t / p.decay) + .35 * Math.sin(TAU * ph * 1.5) * Math.exp(-t / .04);
         y += p.noise * lp(N(r), p.freq * 6, .7, LP) * Math.exp(-t / .03); o[i] = sat(y, .15); }
       return finish(o, .0003); } };
-  const PERC = ['Rimshot', 'Cloche', 'Bloc bois', 'Conga', 'Shaker', 'Claves', 'Triangle'];
+  const PERC = ['Rimshot', 'Cloche', 'Bloc bois', 'Conga', 'Shaker', 'Claves', 'Triangle', 'Djembé grave', 'Djembé claqué', 'Güiro', 'Tabla', 'Timbale', 'Agogo'];
   GEN.perc = { l: 'Percussion', cat: 'Batterie', ps: [C('kind', 'Type', PERC, 0), P('pitch', 'Hauteur', -12, 12, 0, 'demi-tons', 1), P('decay', 'Longueur', .3, 3, 1, '×')],
     r(p, r) { const k = p.kind, pm = Math.pow(2, p.pitch / 12), dm = p.decay, b1 = svf(), b2 = svf();
-      const len = [.12, .6, .2, .5, .2, .25, 1.6][k] * dm + .03, o = arr(len); let a = 0, b = 0, c = 0;
+      const len = [.12, .6, .2, .5, .2, .25, 1.6, .7, .3, .35, .8, .6, .5][k] * dm + .03, o = arr(len); let a = 0, b = 0, c = 0;
       for (let i = 0; i < o.length; i++) { const t = i / SR; let y = 0;
         if (k === 0) y = .6 * Math.sin(TAU * 1700 * pm * t) * Math.exp(-t / (.006 * dm)) + b1(N(r), 2200 * pm, 4, BP) * Math.exp(-t / (.012 * dm)) * 1.2 + .5 * Math.sin(TAU * 480 * pm * t) * Math.exp(-t / (.015 * dm));
         else if (k === 1) { a = (a + 540 * pm / SR) % 1; b = (b + 800 * pm / SR) % 1; y = b1((a < .5 ? 1 : -1) + (b < .5 ? 1 : -1), 850 * pm, 1.8, BP) * (.6 * Math.exp(-t / (.02 * dm)) + .4 * Math.exp(-t / (.18 * dm))); }
@@ -150,6 +150,12 @@
         else if (k === 3) { c += 330 * pm * (1 + .15 * Math.exp(-t / .01)) / SR; y = Math.sin(TAU * c) * Math.exp(-t / (.12 * dm)) + b1(N(r), 1800 * pm, 1.5, BP) * Math.exp(-t / .006) * .6; }
         else if (k === 4) { const at = .03 * dm; y = b1(N(r), 6500 * pm, .9, HP) * (t < at ? t / at : Math.exp(-(t - at) / (.04 * dm))); }
         else if (k === 5) y = Math.sin(TAU * 2500 * pm * t) * Math.exp(-t / (.05 * dm));
+        else if (k === 7) { c += 82 * pm * (1 + .5 * Math.exp(-t / .02)) / SR; y = Math.sin(TAU * c) * Math.exp(-t / (.16 * dm)) + b1(N(r), 500 * pm, 1.2, BP) * Math.exp(-t / .012) * .6; }
+        else if (k === 8) { c += 390 * pm / SR; y = (Math.sin(TAU * c) + .5 * Math.sin(TAU * c * 1.59) + .35 * Math.sin(TAU * c * 2.14)) * Math.exp(-t / (.035 * dm)) * .6 + b1(N(r), 3200 * pm, 1.2, BP) * Math.exp(-t / (.02 * dm)); }
+        else if (k === 9) { const L = .3 * dm, g = (t * 55 / dm) % 1; y = t < L ? b1(N(r), (3200 + 2500 * t / L) * pm, 2.5, BP) * Math.exp(-g * 5) * (.4 + .6 * t / L) : 0; }
+        else if (k === 10) { c += 185 * pm * (1 - .22 * Math.exp(-t / .07)) / SR; y = (Math.sin(TAU * c) + .4 * Math.sin(TAU * c * 2.01) * Math.exp(-t / .08) + .25 * Math.sin(TAU * c * 3.02) * Math.exp(-t / .05)) * Math.exp(-t / (.2 * dm)) + b1(N(r), 2500, 1.5, BP) * Math.exp(-t / .004) * .5; }
+        else if (k === 11) { c += 310 * pm * (1 + .08 * Math.exp(-t / .02)) / SR; y = (Math.sin(TAU * c) + .55 * Math.sin(TAU * c * 1.593) + .4 * Math.sin(TAU * c * 2.295) + .25 * Math.sin(TAU * c * 3.6)) * Math.exp(-t / (.11 * dm)) + b1(N(r), 4500, 1, BP) * Math.exp(-t / .015) * .7; }
+        else if (k === 12) { const f = 880 * pm; y = (Math.sin(TAU * f * t) + .6 * Math.sin(TAU * f * 2.74 * t) * Math.exp(-t / .05) + .3 * Math.sin(TAU * f * 5.2 * t) * Math.exp(-t / .02)) * Math.exp(-t / (.12 * dm)); }
         else { const f = 1800 * pm; y = (Math.sin(TAU * f * t) + .5 * Math.sin(TAU * f * 3.01 * t) + .35 * Math.sin(TAU * f * 5.03 * t) + .2 * Math.sin(TAU * f * 7.1 * t)) * Math.exp(-t / (.6 * dm)) * Math.min(1, t / .001); }
         o[i] = y; }
       return finish(o, .0002); } };
@@ -299,6 +305,54 @@
         const e = Math.min(1, t / .03) * (t < p.length ? 1 : Math.max(0, 1 - (t - p.length) / rel));
         let y = os(f, w); if (w === 2) y = lp(y, f * 3, .7, LP); o[i] = y * e; }
       return finish(o, .003); } };
+
+  // ---------- Orgue, cordes, lames, 8-bit, écho dub
+  GEN.organ = { l: 'Orgue', cat: 'Piano', ps: [P('note', 'Note', 36, 84, 60, 'note'), C('chord', 'Accord', CHL, 0), P('length', 'Tenue', .05, 4, .5, 's'), P('bright', 'Tirettes aiguës', 0, 1, .5), P('perc', 'Percussion', 0, 1, .4), P('spin', 'Haut-parleur tournant', 0, 1, .4), P('drive', 'Saturation', 0, 1, .2)],
+    r(p, r) { const rel = .06, o = arr(p.length + rel + .02), notes = CH[p.chord].map(x => x + p.note), nv = Math.sqrt(notes.length), b = p.bright;
+      const bars = [[.5, .7], [1, 1], [1.5, .45], [2, .35 + .5 * b], [3, .6 * b], [4, .7 * b], [6, .35 * b], [8, .4 * b]], ph = notes.map(() => r());
+      for (let i = 0; i < o.length; i++) { const t = i / SR, sp = Math.sin(TAU * 6.3 * t), vib = 1 + .004 * p.spin * sp; let y = 0;
+        notes.forEach((m, j) => { const f = mtof(m); ph[j] += f * vib / SR; for (const [h, a] of bars) if (f * h < 16000) y += a * Math.sin(TAU * ph[j] * h); y += 1.6 * p.perc * Math.sin(TAU * ph[j] * 3) * Math.exp(-t / .07); });
+        const e = Math.min(1, t / .004) * (t < p.length ? 1 : Math.max(0, 1 - (t - p.length) / rel));
+        o[i] = sat(y / nv * .3 * (1 - .22 * p.spin * (1 + sp)), p.drive) * e + N(r) * .15 * Math.exp(-t / .002); }
+      return finish(o, .001); } };
+  GEN.strings = { l: 'Cordes & chœur', cat: 'Synthé', ps: [C('kind', 'Jeu', ['Violons', 'Graves', 'Pizzicato', 'Chœur'], 0), P('note', 'Note', 28, 96, 60, 'note'), C('chord', 'Accord', CHL, 0), P('attack', 'Attaque', .005, 2, .12, 's'), P('length', 'Tenue', .05, 5, 1, 's'), P('release', 'Relâche', .05, 3, .6, 's'), P('bright', 'Brillance', 0, 1, .5), P('trem', 'Trémolo', 0, 1, 0)],
+    r(p, r) { const pz = p.kind === 2, ch = p.kind === 3, L = pz ? .9 : p.attack + p.length + p.release, o = arr(L + .02), notes = CH[p.chord].map(x => x + p.note), vs = [];
+      notes.forEach(m => { const n = notes.length > 1 ? 4 : 6; for (let k = 0; k < n; k++) vs.push([mtof(m) * Math.pow(2, (r() - .5) * 22 / 1200), Osc(r()), 4.8 + r() * 1.2, r() * 6, r() * .02]); });
+      const lp = svf(), b1 = svf(), b2 = svf(), b3 = svf(), hp = svf(), fc = (p.kind === 1 ? 900 : 1800) + 5000 * p.bright, nv = Math.sqrt(vs.length);
+      for (let i = 0; i < o.length; i++) { const t = i / SR, vd = pz ? 0 : .006 * Math.min(1, t / .4); let y = 0;
+        for (const v of vs) if (t >= v[4]) y += v[1](v[0] * (1 + vd * Math.sin(TAU * v[2] * t + v[3])), 1);
+        y /= nv; let e;
+        if (pz) { y = lp(y, 300 + fc * Math.exp(-t / .06), 1.2, LP); y += .5 * b1(y, 320, 2, BP); e = Math.exp(-t / .13) * Math.min(1, t / .002); }
+        else { if (ch) y = b1(y, 720, 5, BP) + .6 * b2(y, 1120, 7, BP) + .3 * b3(y, 2650, 8, BP) * (.4 + p.bright) + .02 * N(r);
+          else { y = lp(y, fc, .8, LP); y += .4 * b1(y, p.kind === 1 ? 220 : 480, 2, BP) + .3 * b2(y, p.kind === 1 ? 650 : 1250, 2, BP) + .03 * hp(N(r), 3000, .7, HP); }
+          e = t < p.attack ? Math.pow(t / p.attack, 1.3) : t < p.attack + p.length ? 1 : Math.pow(Math.max(0, 1 - (t - p.attack - p.length) / p.release), 1.6);
+          if (p.trem > .01) e *= 1 - p.trem * .6 * (.5 + .5 * Math.sin(TAU * 11 * t)); }
+        o[i] = y * e; }
+      return finish(o, .001); } };
+  const MLT = ['Marimba', 'Vibraphone', 'Kalimba', 'Steel drum', 'Xylophone', 'Carillon'];
+  // [rapport, volume, durée relative] de chaque partiel ; puis durée de base
+  const MLP = [[[[1, 1, 1], [3.93, .35, .25], [9.6, .12, .1]], .32], [[[1, 1, 1], [4, .3, .5], [10.2, .06, .15]], 1.3], [[[1, 1, 1], [2.02, .12, .5], [5.4, .3, .12], [9.1, .1, .06]], .5], [[[1, 1, 1], [2, .75, .8], [3.01, .35, .5], [4.03, .22, .4], [5.1, .1, .3]], .4], [[[1, 1, 1], [3, .5, .5], [6.1, .25, .3]], .16], [[[1, 1, 1], [2.76, .5, .6], [5.4, .3, .35], [8.93, .15, .2]], .9]];
+  GEN.mallet = { l: 'Marimba & lames', cat: 'Piano', ps: [C('kind', 'Instrument', MLT, 0), P('note', 'Note', 36, 103, 60, 'note'), C('chord', 'Accord', CHL, 0), P('decay', 'Longueur', .3, 4, 1, '×'), P('hard', 'Mailloche dure', 0, 1, .4), P('trem', 'Trémolo', 0, 1, 0)],
+    r(p, r) { const [pt, base] = MLP[p.kind], notes = CH[p.chord].map(x => x + p.note), dec = base * p.decay * Math.pow(2, (60 - p.note) / 36), o = arr(Math.min(dec * 6, 7) + .05), nv = Math.sqrt(notes.length);
+      notes.forEach((m, j) => { const f = mtof(m); partials(o, j * .008, pt.map(([h, a, d]) => [f * h, h === 1 ? a : a * (.4 + 1.4 * p.hard), d]), dec, 1 / nv);
+        burst(o, r, j * .008, .004, 1200 + 3500 * p.hard, 1.2, .25 + .35 * p.hard); if (p.kind === 3) partials(o, j * .008, [[f * 1.006, .5, .9], [f * 2.012, .4, .7]], dec, 1 / nv); });
+      if (p.trem > .01) for (let i = 0; i < o.length; i++) o[i] *= 1 - p.trem * .6 * (.5 + .5 * Math.sin(TAU * 5.2 * i / SR));
+      return finish(o, .0008); } };
+  const ARP = [[0], [0, 4, 7], [0, 3, 7], [0, 12], [0, 5], [0, 4, 7, 12, 16, 19, 24]];
+  GEN.chip = { l: 'Console 8-bit', cat: 'Synthé', ps: [C('wave', 'Forme', ['Pulse fin', 'Pulse', 'Carré', 'Triangle', 'Bruit'], 1), P('note', 'Note', 24, 108, 72, 'note'), C('arp', 'Arpège', ['Aucun', 'Majeur', 'Mineur', 'Octave', 'Pièce', 'Fanfare'], 0), P('rate', 'Vitesse', 4, 60, 20, 'Hz'), P('sweep', 'Glissade', -48, 48, 0, 'demi-tons', 1), P('length', 'Durée', .04, 2, .3, 's'), P('hold', 'Tenue', 0, 1, .2)],
+    r(p, r) { const o = arr(p.length), a = ARP[p.arp], once = p.arp >= 4, du = [.125, .25, .5][p.wave] || .5; let ph = 0, nv = 1;
+      for (let i = 0; i < o.length; i++) { const t = i / SR, u = t / p.length, k = Math.floor(t * p.rate), st = a[once ? Math.min(k, a.length - 1) : k % a.length];
+        const f = Math.min(9000, mtof(p.note + st + p.sweep * u)), dt = f / SR; let y;
+        if (p.wave === 4) { ph += f * 4 / SR; if (ph >= 1) { ph %= 1; nv = r() > .5 ? 1 : -1; } y = nv; }
+        else { if (p.wave === 3) y = Math.round((4 * Math.abs(ph - .5) - 1) * 7.5) / 7.5; else y = (ph < du ? 1 : -1) + blep(ph, dt) - blep((ph + 1 - du) % 1, dt) - (2 * du - 1); ph += dt; if (ph >= 1) ph -= 1; }
+        const e = u < p.hold ? 1 : 1 - (u - p.hold) / Math.max(.001, 1 - p.hold); o[i] = y * Math.ceil(e * 15) / 15; }
+      return finish(o, .0005); } };
+  GEN.dub = { l: 'Écho dub', cat: 'DJ', ps: [C('src', 'Son', ['Rimshot', 'Caisse claire', 'Orgue', 'Sirène', 'Voix', 'Mélodica'], 0), P('note', 'Hauteur', 48, 84, 60, 'note'), P('time', 'Temps de l\'écho', .08, .8, .32, 's'), P('fb', 'Répétitions', 0, .85, .6), P('dark', 'Écho sombre', 0, 1, .5)],
+    r(p, r) { const d = p.note - 60, k = p.src, sub = (g, q) => GEN[g].r(Object.assign(defaults(g), q), r);
+      const s = k === 0 ? sub('perc', { kind: 0, pitch: Math.max(-12, Math.min(12, d)) }) : k === 1 ? sub('snare', { tone: 190 * Math.pow(2, d / 24) }) : k === 2 ? sub('organ', { note: p.note, chord: 2, length: .09, bright: .3 }) : k === 3 ? sub('siren', { kind: 0, freq: 700 * Math.pow(2, d / 12), rate: 6, length: .7 }) : k === 4 ? sub('vox', { word: 4, pitch: 130 * Math.pow(2, d / 24) }) : sub('lead', { wave: 2, note: p.note + 12, glide: -1, length: .3, vib: .3 });
+      const n = p.fb < .02 ? 0 : Math.min(12, Math.ceil(Math.log(.02) / Math.log(p.fb))), D = Math.floor(p.time * SR), o = arr(Math.min(7, s.length / SR + n * p.time) + .02), lp = svf(), hp = svf(), ds = new Float32Array(D); let j = 0;
+      for (let i = 0; i < o.length; i++) { const w = ds[j]; const x = i < s.length ? s[i] : 0; o[i] = x + w; ds[j] = hp(lp(x + w, 6000 - 4800 * p.dark, .7, LP), 180, .7, HP) * p.fb; j = j + 1 === D ? 0 : j + 1; }
+      return finish(o, .001); } };
 
   const AMB = ['Pluie', 'Vent', 'Vagues', 'Pas', 'Toc toc', 'Sonnette', 'Horloge', 'Oiseaux', 'Téléphone', 'Verre', 'Goutte', 'Clés', 'Bouilloire', 'Clavier', 'Klaxon', 'Applaudissements', 'Craquement vinyle', 'Cœur', 'Pièces', 'Ville'];
   GEN.amb = { l: 'Ambiance', cat: 'Ambiance', ps: [C('kind', 'Son', AMB, 0), P('length', 'Durée', .3, 8, 2.5, 's'), P('tone', 'Clair / sombre', 0, 1, .5), P('density', 'Densité', 0, 1, .5)],
