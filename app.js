@@ -2,7 +2,7 @@
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CC = { Batterie: '#ff6a4d', 'Hip-hop': '#f2b705', Basse: '#9b7bff', Piano: '#4fb3ff', Guitare: '#e98a3c', 'Synthé': '#ff5fa2', DJ: '#8fdc5a', Ambiance: '#33cfc0', Perso: '#c9b8d0' };
+const CC = { Batterie: '#ff6a4d', 'Hip-hop': '#f2b705', Basse: '#9b7bff', Piano: '#4fb3ff', Guitare: '#e98a3c', 'Synthé': '#ff5fa2', DJ: '#8fdc5a', 'Électro': '#5b8cff', Monde: '#e0653a', 'Cinéma & jeu': '#c46bff', Ambiance: '#33cfc0', Perso: '#c9b8d0' };
 const CATS = [...Catalog.CATS, 'Perso'];
 const PL = 'ABCD';
 const ICO = {
@@ -48,7 +48,7 @@ const emptyPat = () => Array.from({ length: 16 }, () => new Array(16).fill(0));
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 function fromTemplate(t) {
-  const pads = []; for (let i = 0; i < 16; i++) pads.push({ s: t.pads[i] || null, vol: .8, pitch: 0 });
+  const pads = []; for (let i = 0; i < 16; i++) pads.push({ s: t.pads[i] || null, vol: (t.vols && t.vols[i]) || .8, pitch: 0 });
   const pats = [0, 1, 2, 3].map(i => { const m = emptyPat(), src = (t.pats || [])[i] || {}; for (const k in src) [...src[k]].forEach((c, j) => { if (c === 'x' && j < 16) m[k - 1][j] = 1; }); return m; });
   return { id: t.id, name: t.name, folder: t.folder, bpm: t.bpm, swing: t.swing, pads, pats, updated: Date.now() };
 }
@@ -406,7 +406,7 @@ function assign(id) {
 /* ---------- Studio */
 const ST = { gen: 'kick', p: {}, seed: 7, name: '', cat: 'Batterie', editId: null, place: false };
 let studioPlace = false, studioT = 0;
-const GEN_ORDER = ['kick', 'snare', 'clap', 'hat', 'tom', 'perc', 'bass', 'piano', 'guitar', 'synth', 'vox', 'brass', 'epiano', 'lead', 'scratch', 'horn', 'siren', 'laser', 'riser', 'impact', 'rewind', 'vinylstop', 'amb'];
+const GEN_ORDER = ['kick', 'snare', 'clap', 'hat', 'tom', 'perc', 'bass', 'piano', 'guitar', 'synth', 'vox', 'brass', 'epiano', 'lead', 'organ', 'strings', 'mallet', 'chip', 'dub', 'scratch', 'horn', 'siren', 'laser', 'riser', 'impact', 'rewind', 'vinylstop', 'amb'];
 function openStudio(s, fromPad) {
   if (s && !s.raw) { ST.gen = s.gen; ST.p = Object.assign(Synth.defaults(s.gen), s.p); ST.seed = s.seed || 7; ST.cat = s.cat; ST.editId = s.builtin ? null : s.id; ST.name = s.builtin ? s.name + ' perso' : s.name; }
   else { ST.gen = 'kick'; ST.p = Synth.defaults('kick'); ST.seed = 7; ST.cat = 'Batterie'; ST.editId = null; ST.name = 'Mon son'; }

@@ -1,6 +1,6 @@
 /* Tambouille · bibliothèque d'origine : sons (recettes) et kits */
 (function () {
-  const CATS = ['Batterie', 'Hip-hop', 'Basse', 'Piano', 'Guitare', 'Synthé', 'DJ', 'Ambiance'];
+  const CATS = ['Batterie', 'Hip-hop', 'Basse', 'Piano', 'Guitare', 'Synthé', 'DJ', 'Électro', 'Monde', 'Cinéma & jeu', 'Ambiance'];
   const SOUNDS = [], BY = {};
   const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   function D(cat, name, gen, p) {
@@ -259,5 +259,113 @@
       pats: [{ 1: 'x......x..x.....', 2: '....x.......x...', 3: '....x.......x...', 4: 'x.x.x.x.x.x.x.x.', 6: '....x.......x...', 7: 'x......x........', 8: '..........x...x.', 11: 'x...............', 12: '........x.......' },
              { 1: 'x......x..x.....', 2: '....x.......x...', 3: '....x.......x...', 4: 'x.x.x.x.x.x.x...', 5: '..............x.', 7: 'x......x........', 8: '..........x...x.', 9: 'x...............', 10: '........x.......', 11: 'x...............', 14: '......x.....x...' }] }
   ];
+
+  // ---------- Librairies par style : électro, monde, cinéma & jeu
+  // K(catégorie, dossier, id, nom du kit, préfixe, bpm, swing, 16 sons [nom, gen, réglages], rythmes)
+  // Volume de départ par instrument, pour que les kits soient équilibrés
+  const VOL = { kick: .95, snare: .8, clap: .85, hat: .5, tom: .8, perc: .7, bass: .7, piano: .8, guitar: .8, synth: .5, vox: .5, brass: .4, epiano: .7, lead: .35, organ: .45, strings: .55, mallet: .75, chip: .4, dub: .6, riser: .6, impact: .7 };
+  const K = (cat, folder, id, name, style, bpm, swing, sounds, pats) =>
+    KITS.push({ id: 'k-' + id, name, folder, bpm, swing, pads: sounds.map(([n, g, p]) => D(cat, style + ' · ' + n, g, p)), vols: sounds.map(s => VOL[s[1]] || .8), pats });
+  const FE = 'Librairies électro', FM = 'Librairies monde & groove', FC = 'Librairies cinéma & jeu';
+  const kck = (freq, punch, pdecay, decay, click, drive) => ({ freq, punch, pdecay, decay, click, drive });
+  const snr = (tone, body, decay, snap, noise) => ({ tone, body, decay, snap, noise });
+  const hat = (decay, tone, metal) => ({ decay, tone, metal });
+  const prc = (kind, pitch, decay) => ({ kind, pitch, decay });
+  const bas = (wave, note, cutoff, reso, env, decay, drive, glide = 0, gtime = .07) => ({ wave, note, cutoff, reso, env, decay, drive, glide, gtime });
+  const syn = (wave, note, chord, attack, length, release, cutoff, reso, detune) => ({ wave, note, chord, attack, length, release, cutoff, reso, detune });
+  const str = (kind, note, chord, attack, length, release, bright, trem = 0) => ({ kind, note, chord, attack, length, release, bright, trem });
+  const org = (note, chord, length, bright, perc, spin, drive) => ({ note, chord, length, bright, perc, spin, drive });
+  const mal = (kind, note, chord, decay, hard, trem = 0) => ({ kind, note, chord, decay, hard, trem });
+  const chp = (wave, note, arp, rate, sweep, length, hold) => ({ wave, note, arp, rate, sweep, length, hold });
+
+  K('Électro', FE, 'el-house', 'House de Chicago', 'House', 124, 14, [
+    ['Kick rond', 'kick', kck(52, 4, .035, .38, .4, .3)], ['Clap de club', 'clap', { decay: .24, tone: 1300, spread: .01 }], ['Charley fermé', 'hat', hat(.04, 9000, .5)], ['Charley ouvert', 'hat', hat(.26, 8500, .5)],
+    ['Snare légère', 'snare', snr(210, .45, .18, 4200, .8)], ['Shaker', 'perc', prc(4, 2, 1)], ['Rim', 'perc', prc(0, 3, .8)], ['Conga', 'perc', prc(3, 2, .8)],
+    ['Basse La', 'bass', bas(4, 33, 420, 2, .6, .35, .25)], ['Basse Do', 'bass', bas(4, 36, 420, 2, .6, .35, .25)], ['Basse Sol', 'bass', bas(4, 31, 420, 2, .6, .35, .25)], ['Orgue La m7', 'organ', org(57, 4, .16, .5, .7, .3, .2)],
+    ['Piano La m7', 'piano', { note: 57, chord: 4, bright: .85, decay: 1.3, hammer: .5 }], ['Piano Fa maj7', 'piano', { note: 53, chord: 5, bright: .85, decay: 1.3, hammer: .5 }], ['Violons disco', 'strings', str(0, 69, 2, .05, .5, .4, .7)], ['Voix « Ah »', 'vox', { word: 5, pitch: 220, length: 1, rasp: .1, crowd: .4 }]],
+    [{ 1: 'x...x...x...x...', 2: '....x.......x...', 3: 'x.x.x.x.x.x.x.x.', 4: '..x...x...x...x.', 9: 'x..x......x.....', 10: '......x.......x.', 13: 'x..x..x...x..x..' },
+     { 1: 'x...x...x...x...', 2: '....x.......x...', 4: '..x...x...x...x.', 6: 'x.xxx.xxx.xxx.xx', 8: '...x..x....x..x.', 9: 'x..x......x.....', 11: '......x.......x.', 12: 'x..x..x.........', 14: '........x..x..x.' },
+     { 1: 'x...x...x...x...', 2: '....x.......x..x', 3: 'xxxxxxxxxxxxxxxx', 4: '..x...x...x...x.', 7: '...x..x...x.....', 9: 'x..x..x...x..x..', 15: 'x...............', 16: '........x.......' }]);
+
+  K('Électro', FE, 'el-techno', 'Techno d\'entrepôt', 'Techno', 132, 0, [
+    ['Kick martelé', 'kick', kck(48, 5, .03, .36, .6, .75)], ['Grondement', 'bass', bas(0, 29, 300, 1, 0, .5, .7)], ['Clap brut', 'clap', { decay: .18, tone: 1700, spread: .008 }], ['Charley ouvert', 'hat', hat(.2, 9500, .7)],
+    ['Charley fin', 'hat', hat(.025, 11000, .7)], ['Ride', 'hat', hat(.7, 9500, .9)], ['Rim métallique', 'perc', prc(0, 7, .6)], ['Tom sourd', 'tom', { freq: 90, decay: .3, pdrop: .5, noise: .1 }],
+    ['Acide La', 'bass', bas(1, 33, 260, 7.5, .9, .28, .6)], ['Acide Do', 'bass', bas(1, 36, 260, 7.5, .9, .28, .6)], ['Acide La glissé', 'bass', bas(1, 45, 300, 7.5, .9, .35, .6, -12, .05)], ['Stab sombre', 'synth', syn(0, 57, 2, .003, .06, .35, 1400, 4, 18)],
+    ['Stab dub', 'dub', { src: 2, note: 57, time: .34, fb: .62, dark: .6 }], ['Bip', 'synth', syn(3, 81, 0, .002, .05, .06, 12000, 1, 0)], ['Montée', 'riser', { dir: 0, length: 3.6, start: 300, end: 10000, tone: .15 }], ['Impact', 'impact', { length: 3, freq: 40, noise: .7 }]],
+    [{ 1: 'x...x...x...x...', 2: '..x...x...x...x.', 4: '..x...x...x...x.', 5: 'xxxxxxxxxxxxxxxx', 9: 'x..x..x...x..x..', 10: '........x.......', 11: '..............x.' },
+     { 1: 'x...x...x...x...', 2: '..xx..xx..xx..xx', 3: '....x.......x...', 4: '..x...x...x...x.', 6: 'x...x...x...x...', 7: '...x..x....x..x.', 12: '...x......x.....', 14: '.....x.......x..' },
+     { 1: 'x...x...x...x...', 2: '..x...x...x...x.', 5: '..x...x...x...x.', 8: '...x......x..x..', 13: 'x...............', 9: 'x.xx..x.x.xx..x.', 11: '....x.......x...' }]);
+
+  K('Électro', FE, 'el-dnb', 'Drum & bass', 'DnB', 174, 0, [
+    ['Kick sec', 'kick', kck(58, 4.5, .02, .22, .8, .4)], ['Snare percutante', 'snare', snr(205, .7, .2, 4200, .95)], ['Snare fantôme', 'snare', snr(230, .4, .08, 3600, .5)], ['Charley', 'hat', hat(.04, 8500, .45)],
+    ['Charley ouvert', 'hat', hat(.25, 8000, .5)], ['Ride', 'hat', hat(.6, 9000, .85)], ['Shaker', 'perc', prc(4, 4, .8)], ['Crash', 'hat', hat(1.8, 5500, .5)],
+    ['Reese Fa', 'synth', syn(0, 29, 0, .02, .7, .2, 700, 1.5, 32)], ['Reese Ré#', 'synth', syn(0, 27, 0, .02, .7, .2, 700, 1.5, 32)], ['Sub Fa', 'bass', bas(0, 29, 300, 1, 0, .8, .2)], ['Basse qui grogne', 'bass', bas(2, 29, 500, 6, .7, .45, .8, 5, .08)],
+    ['Nappe liquide', 'strings', str(3, 53, 7, .4, 1.6, 1.2, .5)], ['Rhodes Fa m9', 'epiano', { note: 53, chord: 7, bright: .4, decay: 2.2, trem: .4, wow: 0 }], ['Voix « Hey »', 'vox', { word: 0, pitch: 170, length: .8, rasp: .3, crowd: .3 }], ['Montée', 'riser', { dir: 0, length: 2.7, start: 400, end: 11000, tone: .3 }]],
+    [{ 1: 'x.........x.....', 2: '....x.......x...', 3: '.......x.x.....x', 4: 'x.x.x.x.x.x.x.x.', 9: 'x...............', 10: '..........x.....' },
+     { 1: 'x.........x.....', 2: '....x.......x...', 3: '.......x.x......', 6: 'x.x.x.x.x.x.x.x.', 7: '.x.x.x.x.x.x.x.x', 11: 'x.........x.....', 14: 'x.......x.......' },
+     { 1: 'x.x.......xx....', 2: '....x.......x..x', 3: '.......x.x......', 4: 'x.x.x.x.x.x.x...', 5: '..............x.', 12: 'x..x..x...x.....', 8: 'x...............' }]);
+
+  K('Électro', FE, 'el-synthwave', 'Synthwave 80', 'Synthwave', 100, 0, [
+    ['Kick 80', 'kick', kck(54, 3.5, .03, .32, .55, .25)], ['Snare géante', 'snare', snr(170, .7, .5, 2800, 1)], ['Charley', 'hat', hat(.045, 8000, .6)], ['Charley ouvert', 'hat', hat(.3, 7800, .6)],
+    ['Tom électronique aigu', 'tom', { freq: 210, decay: .45, pdrop: 1, noise: .25 }], ['Tom électronique grave', 'tom', { freq: 110, decay: .6, pdrop: 1, noise: .25 }], ['Clap', 'clap', { decay: .35, tone: 1200, spread: .012 }], ['Cloche 80', 'perc', prc(1, 0, 1)],
+    ['Basse La', 'bass', bas(1, 33, 500, 2.5, .5, .22, .3)], ['Basse Fa', 'bass', bas(1, 29, 500, 2.5, .5, .22, .3)], ['Basse Sol', 'bass', bas(1, 31, 500, 2.5, .5, .22, .3)], ['Nappe La mineur', 'synth', syn(0, 57, 2, .25, 1.6, 1, 2200, 1, 20)],
+    ['Nappe Fa majeur', 'synth', syn(0, 53, 1, .25, 1.6, 1, 2200, 1, 20)], ['Lead Mi', 'lead', { wave: 2, note: 76, glide: -2, gtime: .06, length: .7, vib: .7 }], ['Lead Do', 'lead', { wave: 2, note: 72, glide: 0, gtime: .06, length: .5, vib: .7 }], ['Cloche de verre', 'epiano', { note: 81, chord: 0, bright: .9, decay: 1.8, trem: 0, wow: 0 }]],
+    [{ 1: 'x.......x.......', 2: '....x.......x...', 3: 'x.x.x.x.x.x.x.x.', 9: 'x.xxx.xxx.xxx.xx', 12: 'x...............' },
+     { 1: 'x.....x.x.......', 2: '....x.......x...', 3: 'x.x.x.x.x.x.x...', 4: '..............x.', 10: 'x.xxx.xxx.xxx.xx', 13: 'x...............', 14: 'x...............', 15: '......x.........' },
+     { 1: 'x.......x.......', 2: '....x.......x...', 5: '..........x.....', 6: '.............xx.', 11: 'x.xxx.xxx.xxx.xx', 16: 'x..x..x..x..x...' }]);
+
+  K('Monde', FM, 'mo-reggae', 'Reggae dub', 'Reggae', 75, 18, [
+    ['Kick one drop', 'kick', kck(55, 2.5, .04, .42, .25, .3)], ['Rimshot', 'perc', prc(0, -1, 1.2)], ['Snare roots', 'snare', snr(230, .6, .2, 2800, .6)], ['Charley', 'hat', hat(.05, 7500, .4)],
+    ['Charley ouvert', 'hat', hat(.3, 7000, .45)], ['Timbale', 'perc', prc(11, 0, 1)], ['Tambourin', 'hat', hat(.18, 10500, .9)], ['Rim écho', 'dub', { src: 0, note: 60, time: .3, fb: .68, dark: .5 }],
+    ['Basse La', 'bass', bas(0, 33, 400, 1, 0, .7, .25)], ['Basse Do', 'bass', bas(0, 36, 400, 1, 0, .6, .25)], ['Basse Mi', 'bass', bas(0, 28, 400, 1, 0, .7, .25)], ['Skank guitare La m', 'guitar', { note: 57, chord: 2, bright: .7, decay: .8, mute: .65, strum: .006, drive: 0 }],
+    ['Orgue bubble La m', 'organ', org(57, 2, .09, .25, .3, .3, .15)], ['Orgue bubble Sol', 'organ', org(55, 1, .09, .25, .3, .3, .15)], ['Mélodica écho', 'dub', { src: 5, note: 64, time: .4, fb: .55, dark: .5 }], ['Sirène dub', 'dub', { src: 3, note: 60, time: .3, fb: .7, dark: .4 }]],
+    [{ 1: '........x.......', 2: '........x.......', 4: 'x.x.x.x.x.x.x.x.', 12: '....x.......x...', 9: 'x..x......x.....', 10: '......x.........', 13: '..x...x...x...x.' },
+     { 1: 'x...x...x...x...', 3: '........x.......', 4: 'x.x.x.x.x.x.x...', 5: '..............x.', 12: '....x.......x...', 9: 'x..x............', 11: '........x..x....', 14: '..x...x...x...x.', 6: '.............xxx' },
+     { 1: '........x.......', 8: '........x.......', 4: 'x.x.x.x.x.x.x.x.', 9: 'x..x......x.....', 15: 'x...............', 16: '............x...' }]);
+
+  K('Monde', FM, 'mo-funk', 'Funk & disco', 'Funk', 110, 12, [
+    ['Kick serré', 'kick', kck(62, 2.8, .025, .24, .5, .2)], ['Snare qui claque', 'snare', snr(220, .7, .18, 3400, .75)], ['Snare fantôme', 'snare', snr(210, .4, .07, 3000, .4)], ['Charley', 'hat', hat(.04, 8200, .4)],
+    ['Charley ouvert', 'hat', hat(.22, 7800, .45)], ['Tambourin', 'hat', hat(.16, 10500, .9)], ['Cloche', 'perc', prc(1, 1, .8)], ['Conga', 'perc', prc(3, 0, 1)],
+    ['Basse slap Mi', 'bass', bas(4, 28, 700, 3, 1, .4, .35)], ['Basse slap octave', 'bass', bas(4, 40, 1100, 3.5, 1, .22, .4)], ['Basse slap Sol', 'bass', bas(4, 31, 700, 3, 1, .35, .35)], ['Guitare wah Mi 7', 'guitar', { note: 52, chord: 4, bright: .8, decay: .6, mute: .5, strum: .005, drive: 0 }],
+    ['Clavinet Mi', 'guitar', { note: 52, chord: 0, bright: 1, decay: .5, mute: .3, strum: 0, drive: .3 }], ['Cuivres Mi 7', 'brass', { note: 64, chord: 3, length: .12, bright: .85, fall: 0, detune: 12 }], ['Cuivres qui montent', 'brass', { note: 67, chord: 3, length: .45, bright: .8, fall: 3, detune: 14 }], ['Violons disco', 'strings', str(0, 76, 0, .04, .35, .3, .8)]],
+    [{ 1: 'x.x.......x..x..', 2: '....x.......x...', 3: '.......x.x.....x', 4: 'x.xxx.xxx.xxx.x.', 9: 'x.x.....x.......', 10: '...x......x.....', 11: '.............x..', 12: '..x..x....x..x..' },
+     { 1: 'x...x...x...x...', 2: '....x.......x...', 5: '..x...x...x...x.', 6: 'x.x.x.x.x.x.x.x.', 9: 'x...x...x...x...', 10: '..x...x...x...x.', 16: 'x.....x.........', 14: '............x.x.' },
+     { 1: 'x.x.......x..x..', 2: '....x.......x...', 4: 'xxxxxxxxxxxxxxxx', 7: 'x...x...x...x...', 8: '...x..xx...x..xx', 9: 'x.x.....x.......', 13: '...x.xx....x.xx.', 14: 'x...............', 15: '........x.......' }]);
+
+  K('Monde', FM, 'mo-afro', 'Afro & amapiano', 'Afro', 112, 16, [
+    ['Kick feutré', 'kick', kck(50, 2.5, .04, .35, .2, .2)], ['Rim', 'perc', prc(0, 0, 1)], ['Shaker', 'perc', prc(4, 0, 1.2)], ['Charley', 'hat', hat(.035, 8800, .4)],
+    ['Djembé grave', 'perc', prc(7, 0, 1)], ['Djembé claqué', 'perc', prc(8, 0, 1)], ['Agogo grave', 'perc', prc(12, 0, 1)], ['Agogo aigu', 'perc', prc(12, 5, 1)],
+    ['Log drum La', 'bass', bas(0, 33, 500, 1, 0, .55, .55, 12, .03)], ['Log drum Do', 'bass', bas(0, 36, 500, 1, 0, .5, .55, 12, .03)], ['Log drum glissé', 'bass', bas(0, 40, 500, 1, 0, .6, .55, -7, .08)], ['Kalimba La', 'mallet', mal(2, 69, 0, 1.2, .5)],
+    ['Kalimba Do', 'mallet', mal(2, 72, 0, 1.2, .5)], ['Kalimba Mi', 'mallet', mal(2, 76, 0, 1.2, .5)], ['Rhodes La m9', 'epiano', { note: 57, chord: 7, bright: .35, decay: 2.2, trem: .3, wow: 0 }], ['Chœur « Ho »', 'vox', { word: 3, pitch: 150, length: 1.2, rasp: .2, crowd: 1 }]],
+    [{ 1: 'x...x...x...x...', 2: '...x..x....x..x.', 3: 'x.xxx.xxx.xxx.xx', 9: '...x..x...x.....', 10: '.............x..', 15: 'x...............' },
+     { 1: 'x.....x...x.....', 3: 'xxxxxxxxxxxxxxxx', 5: 'x.....x...x.....', 6: '...x....x...x.x.', 7: 'x..x......x.....', 8: '......x.....x...', 12: 'x.....x.........', 13: '...x......x.....', 14: '........x.....x.' },
+     { 1: 'x...x...x...x...', 2: '....x..x....x...', 4: '..x...x...x...x.', 9: 'x..x............', 11: '......x...x.....', 10: '............xx..', 12: 'x..x..x..x..x.x.', 16: '........x.......' }]);
+
+  K('Monde', FM, 'mo-latin', 'Reggaeton & latin', 'Latin', 94, 0, [
+    ['Kick dembow', 'kick', kck(52, 4, .03, .34, .5, .45)], ['Snare dembow', 'snare', snr(230, .55, .13, 4000, .85)], ['Snare latine', 'snare', snr(300, .5, .1, 4500, .7)], ['Charley', 'hat', hat(.035, 9000, .5)],
+    ['Güiro', 'perc', prc(9, 0, 1)], ['Timbale aiguë', 'perc', prc(11, 4, .9)], ['Timbale grave', 'perc', prc(11, -3, 1.1)], ['Conga', 'perc', prc(3, 0, 1)],
+    ['808 La', 'bass', bas(3, 33, 900, 1, 0, .9, .5)], ['808 Fa', 'bass', bas(3, 29, 900, 1, 0, .9, .5)], ['808 Sol', 'bass', bas(3, 31, 900, 1, 0, .9, .5)], ['Pluck La m', 'synth', syn(2, 69, 2, .002, .05, .25, 4000, 1.5, 8)],
+    ['Marimba La', 'mallet', mal(0, 69, 0, 1, .5)], ['Marimba Mi', 'mallet', mal(0, 76, 0, 1, .5)], ['Trompettes', 'brass', { note: 69, chord: 2, length: .2, bright: .9, fall: 2, detune: 10 }], ['Voix « Wouh »', 'vox', { word: 6, pitch: 210, length: .9, rasp: .2, crowd: .7 }]],
+    [{ 1: 'x...x...x...x...', 2: '...x..x....x..x.', 4: 'x.x.x.x.x.x.x.x.', 9: 'x.......x.......', 12: 'x..x..x.x..x..x.' },
+     { 1: 'x...x...x...x...', 2: '...x..x....x..x.', 5: 'x.......x.......', 10: 'x.......x.......', 13: 'x.....x..x......', 14: '...x........x...', 6: '..............xx' },
+     { 1: 'x...x...x...x...', 3: '...x..x....x..x.', 4: 'xxxxxxxxxxxxxxxx', 8: '..x...xx..x...xx', 7: 'x...............', 11: 'x.......x.......', 15: 'x.....x.........', 16: '............x...' }]);
+
+  K('Cinéma & jeu', FC, 'ci-orchestre', 'Orchestre épique', 'Orchestre', 90, 0, [
+    ['Timbale Ré', 'tom', { freq: 73, decay: 1.2, pdrop: .15, noise: .3 }], ['Tambour géant', 'impact', { length: 1.6, freq: 50, noise: .25 }], ['Caisse militaire', 'snare', snr(210, .5, .16, 3800, .8)], ['Cymbale', 'hat', hat(3, 4500, .4)],
+    ['Contrebasses Ré', 'strings', str(1, 38, 0, .03, .18, .15, .6)], ['Contrebasses Fa', 'strings', str(1, 41, 0, .03, .18, .15, .6)], ['Contrebasses La', 'strings', str(1, 45, 0, .03, .18, .15, .6)], ['Pizzicato Ré', 'strings', str(2, 62, 0, .005, .1, .1, .5)],
+    ['Violons Ré mineur', 'strings', str(0, 62, 2, .25, 1.8, 1, .5)], ['Violons Si♭ majeur', 'strings', str(0, 58, 1, .25, 1.8, 1, .5)], ['Violons trémolo', 'strings', str(0, 74, 0, .2, 1.8, .6, .6, .9)], ['Chœur Ré mineur', 'strings', str(3, 62, 2, .4, 1.8, 1.2, .5)],
+    ['Cuivres graves', 'brass', { note: 38, chord: 6, length: .9, bright: .5, fall: 0, detune: 14 }], ['Fanfare', 'brass', { note: 62, chord: 6, length: .35, bright: .8, fall: 0, detune: 10 }], ['Carillon', 'mallet', mal(5, 86, 0, 1.2, .5)], ['Montée de tension', 'riser', { dir: 0, length: 4, start: 200, end: 6000, tone: .5 }]],
+    [{ 1: 'x.......x.......', 5: 'x.xxx.x.x.xxx.x.', 9: 'x...............', 2: 'x...............' },
+     { 1: 'x.....x.x.....x.', 2: 'x.......x.......', 3: 'x..xx.x.x..xx.xx', 5: 'x.xxx.x.........', 6: '........x.xxx.x.', 12: 'x...............', 13: 'x...............', 14: '........x..x..x.' },
+     { 8: 'x.....x...x.....', 10: 'x...............', 15: '....x.......x...', 7: 'x...x...x...x...' }]);
+
+  K('Cinéma & jeu', FC, 'ci-8bit', 'Jeu vidéo 8-bit', '8-bit', 140, 0, [
+    ['Kick', 'chip', chp(3, 52, 0, 20, -36, .16, .1)], ['Snare', 'chip', chp(4, 96, 0, 20, -12, .16, 0)], ['Charley', 'chip', chp(4, 108, 0, 20, 0, .05, 0)], ['Explosion', 'chip', chp(4, 72, 0, 20, -40, 1.1, .1)],
+    ['Basse Do', 'chip', chp(3, 36, 0, 20, 0, .22, .7)], ['Basse Sol', 'chip', chp(3, 43, 0, 20, 0, .22, .7)], ['Basse La', 'chip', chp(3, 45, 0, 20, 0, .22, .7)], ['Arpège Do majeur', 'chip', chp(1, 72, 1, 24, 0, .5, .5)],
+    ['Arpège La mineur', 'chip', chp(1, 69, 2, 24, 0, .5, .5)], ['Mélodie Do', 'chip', chp(2, 72, 0, 20, 0, .2, .4)], ['Mélodie Mi', 'chip', chp(2, 76, 0, 20, 0, .2, .4)], ['Mélodie Sol', 'chip', chp(2, 79, 0, 20, 0, .2, .4)],
+    ['Pièce', 'chip', chp(2, 83, 4, 12, 0, .5, .15)], ['Saut', 'chip', chp(1, 60, 0, 20, 24, .2, .4)], ['Bonus', 'chip', chp(1, 67, 5, 14, 0, .7, .7)], ['Game over', 'chip', chp(2, 67, 3, 8, -24, 1.4, .5)]],
+    [{ 1: 'x...x...x...x...', 2: '....x.......x...', 3: 'x.x.x.x.x.x.x.x.', 5: 'x.x...x.........', 6: '........x.x...x.', 8: 'x.......x.......', 10: 'x.....x.........', 11: '..x.......x.....', 12: '....x.......x...' },
+     { 1: 'x.....x.x.......', 2: '....x.......x..x', 3: 'xxxxxxxxxxxxxxxx', 7: 'x.x...x.x.x...x.', 9: 'x.......x.......', 10: '..........x.....', 11: 'x.....x.........', 13: '............x...' }]);
+
   window.Catalog = { CATS, SOUNDS, BY, KITS };
 })();
